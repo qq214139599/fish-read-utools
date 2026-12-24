@@ -1,0 +1,233 @@
+/* 摸鱼阅读器（嵌入在书架窗口内的阅读视图）样式 */
+:root {
+  --reader-bg: #f7f1e3;
+  --reader-fg: #3d3a33;
+  --reader-font-size: 17px;
+  --reader-line-height: 1.9;
+  --reader-font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+/* 独立阅读器窗口页面（reader.html）：整页透明，由 .reader-root 的 rgba 背景绘制 */
+html, body.reader-page {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+#readerView {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+}
+#readerView.hidden { display: none !important; }
+
+.reader-root {
+  position: absolute;
+  inset: 0;
+  background: var(--reader-bg);
+  color: var(--reader-fg);
+  font-family: var(--reader-font-family);
+  font-size: var(--reader-font-size);
+  line-height: var(--reader-line-height);
+  overflow: hidden;
+  border-radius: 10px;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+  transition: background-color .15s ease, color .15s ease, opacity .12s ease;
+}
+
+/* 「完全隐藏，双击窗口区域恢复」：用 CSS 透明度而不是窗口 setOpacity(0)
+   —— macOS 上窗口 alpha 为 0 会被系统当成点击穿透，收不到双击；CSS 透明不会 */
+body.stealth-invisible .reader-root { opacity: 0; }
+
+#readerView .page {
+  position: absolute;
+  inset: 0;
+  padding: 25px 22px 28px 22px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  letter-spacing: 0;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#readerView .measure {
+  position: absolute;
+  left: -99999px;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  width: 300px;
+  height: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  letter-spacing: 0;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+#readerView .chapter-tag {
+  position: absolute;
+  left: 22px;
+  top: 6px;
+  right: 70px;
+  height: 15px;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 11px;
+  line-height: 15px;
+  opacity: .34;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+#readerView .percent {
+  position: absolute;
+  right: 12px;
+  bottom: 7px;
+  font-family: "SF Mono", Menlo, Consolas, -apple-system, sans-serif;
+  font-size: 11px;
+  line-height: 14px;
+  opacity: .5;
+  letter-spacing: .3px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+#readerView .drag-layer {
+  display: none;
+  position: absolute;
+  /* 四周留出 7px 给缩放把手/边缘，不参与拖动 */
+  inset: 7px;
+  border-radius: 6px;
+  z-index: 20;
+  -webkit-app-region: drag;
+}
+body.movable .drag-layer { display: block; }
+body.movable .reader-root { cursor: move; }
+
+/* 缩放把手：8 个方向，位于拖动层之上 */
+#readerView .rs {
+  position: absolute;
+  z-index: 26;
+  -webkit-app-region: no-drag;
+  touch-action: none;
+}
+#readerView .rs-n { top: 0; left: 10px; right: 10px; height: 7px; cursor: ns-resize; }
+#readerView .rs-s { bottom: 0; left: 10px; right: 10px; height: 7px; cursor: ns-resize; }
+#readerView .rs-w { left: 0; top: 10px; bottom: 10px; width: 7px; cursor: ew-resize; }
+#readerView .rs-e { right: 0; top: 10px; bottom: 10px; width: 7px; cursor: ew-resize; }
+#readerView .rs-nw { left: 0; top: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+#readerView .rs-ne { right: 0; top: 0; width: 14px; height: 14px; cursor: nesw-resize; }
+#readerView .rs-sw { left: 0; bottom: 0; width: 14px; height: 14px; cursor: nesw-resize; }
+#readerView .rs-se { right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+/* 隐藏/缩小状态下不响应缩放 */
+body.stealth-shrink-icon .rs,
+body.stealth-shrink-percent .rs,
+body.stealth-invisible .rs { display: none; }
+
+#readerView .stealth-icon {
+  display: none;
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+}
+#readerView .stealth-icon img {
+  width: 30px;
+  height: 30px;
+  opacity: .85;
+  pointer-events: none;
+}
+
+/* 缩小为小图标（无动画，立即切换） */
+body.stealth-shrink-icon .page,
+body.stealth-shrink-icon .percent,
+body.stealth-shrink-icon .chapter-tag,
+body.stealth-shrink-icon .reader-toast,
+body.stealth-shrink-icon .drag-layer { display: none; }
+body.stealth-shrink-icon .stealth-icon { display: flex; }
+
+/* 只保留右下角百分比 */
+body.stealth-shrink-percent .page,
+body.stealth-shrink-percent .chapter-tag,
+body.stealth-shrink-percent .stealth-icon,
+body.stealth-shrink-percent .reader-toast,
+body.stealth-shrink-percent .drag-layer { display: none; }
+body.stealth-shrink-percent .percent {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  right: auto;
+  bottom: auto;
+  font-size: 12px;
+  opacity: .78;
+}
+
+#readerView .reader-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 30px;
+  transform: translateX(-50%) translateY(6px);
+  max-width: 86%;
+  padding: 5px 12px;
+  border-radius: 14px;
+  background: rgba(20, 22, 26, .78);
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 12px;
+  line-height: 18px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 30;
+}
+#readerView .reader-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+#readerView .reader-boot {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 12px;
+  opacity: .45;
+  background: var(--reader-bg);
+  border-radius: 10px;
+  z-index: 40;
+}
+#readerView .reader-boot.hide { display: none; }
+
+/* ------------------------------ 浏览器预览模式：把阅读视图模拟成悬浮小窗 ------------------------------ */
+body.mock #readerView { pointer-events: none; }
+/* 预览模式下模拟「真隐藏窗口」（hide 模式）：透明但仍可接收鼠标移入恢复 */
+body.mock-stealth-hidden #readerView .reader-root { opacity: 0; }
+body.mock #readerView .reader-root {
+  pointer-events: auto;
+  inset: auto;
+  box-shadow: 0 14px 44px rgba(15, 25, 45, .34);
+}
+/* 预览模式阅读时：隐藏书架，用渐变底模拟「后面的桌面」，方便观察背景透明效果 */
+body.mock.reading #shelfView { display: none !important; }
+body.mock.reading #readerView { background: linear-gradient(135deg, #d5e0ee 0%, #e9dcc8 50%, #cfdcd5 100%); }

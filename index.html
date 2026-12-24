@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="assets/logo.png">
+  <title>摸鱼阅读</title>
+  <link rel="stylesheet" href="css/bookshelf.css">
+  <link rel="stylesheet" href="css/reader.css">
+</head>
+<body class="shelf-body">
+  <div class="window" id="window">
+    <!-- 书架视图 -->
+    <div class="shelf-view" id="shelfView">
+    <header class="titlebar" id="titlebar">
+      <div class="win-controls">
+        <button class="wc wc-close" id="btnWinClose" title="关闭" aria-label="关闭"></button>
+        <button class="wc wc-min" id="btnWinMin" title="最小化" aria-label="最小化"></button>
+      </div>
+      <div class="brand">
+        <img class="brand-logo" src="assets/logo.png" alt="">
+        <span class="brand-name">摸鱼阅读</span>
+        <span class="brand-tag">复刻版</span>
+      </div>
+      <div class="search-box">
+        <input id="searchInput" type="text" placeholder="搜索书架书籍..." autocomplete="off" spellcheck="false">
+        <button class="search-clear hidden" id="searchClear" title="清空">×</button>
+      </div>
+      <div class="titlebar-right">
+        <button class="icon-btn" id="btnMenu" title="更多">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4.2c.7 0 1.3.3 1.8.8l1 1.2h6A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-11Z"/></svg>
+            <span>我的书架</span>
+          </div>
+          <div class="panel-actions">
+            <button class="btn outline" id="btnMoveToggle" title="切换窗口移动模式（也可用全局关键字 toggle-window-move）。开启后可直接拖动窗口，快速隐藏仍有效；鼠标/滚轮翻页需关闭本项">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+              <span id="moveToggleText">开启窗口移动</span>
+            </button>
+            <button class="btn outline" id="btnCloseReader" title="关闭阅读器（也可用全局关键字 close-fish-book，或在阅读时按 ESC）">关闭阅读器</button>
+            <button class="btn primary" id="btnImport" title="添加本地书籍">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              <span>添加书籍</span>
+            </button>
+            <button class="icon-btn" id="btnSettings" title="阅读器设置">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-tabs">
+          <div class="sort-wrap">
+            <button class="sort-btn" id="btnSort">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M3 5h18l-7 8v5.5l-4 1.5V13L3 5Z"/></svg>
+              <span id="sortLabel">最近阅读</span>
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="dropdown hidden" id="sortMenu"></div>
+          </div>
+          <div class="cats" id="cats"></div>
+          <button class="edit-btn" id="btnEdit">编辑</button>
+        </div>
+
+        <div class="book-area" id="bookArea">
+          <div class="grid" id="bookGrid"></div>
+          <div class="empty hidden" id="emptyState">
+            <div class="empty-art">
+              <svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 19a2.5 2.5 0 0 1 2.5-2.5H19"/></svg>
+            </div>
+            <div class="empty-title" id="emptyTitle">书架还是空的</div>
+            <div class="empty-sub" id="emptySub">点击右上角「添加书籍」导入本地 TXT / EPUB / MOBI，或先导入示例书籍试试</div>
+            <div class="empty-actions">
+              <button class="btn primary" id="btnEmptyImport">添加本地书籍</button>
+              <button class="btn outline" id="btnEmptyDemo">导入示例书籍</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="fab" id="fab">
+      <button id="fabView" title="切换网格/列表视图（会记住你的选择）">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>
+      </button>
+      <button id="fabTheme" title="阅读器外观设置">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16V4Z" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button id="fabHelp" title="使用说明">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 1 1 3.7 2.3c-.8.4-1.2.9-1.2 1.7"/><circle cx="12" cy="16.6" r=".9" fill="currentColor" stroke="none"/></svg>
+      </button>
+    </div>
+
+    </div><!-- /shelfView -->
+
+    <!-- 阅读器视图：仅浏览器预览模式使用（uTools 中阅读器是独立的悬浮窗口 reader.html） -->
+    <div id="readerView" class="hidden" aria-hidden="true">
+      <div id="readerRoot" class="reader-root">
+        <div id="dragLayer" class="drag-layer"></div>
+        <div id="page" class="page"></div>
+        <div id="measure" class="measure" aria-hidden="true"></div>
+        <div id="chapterTag" class="chapter-tag"></div>
+        <div id="percent" class="percent">0.0%</div>
+        <div id="stealthIcon" class="stealth-icon"><img src="assets/logo.png" alt=""></div>
+        <div id="readerToast" class="reader-toast"></div>
+        <div id="readerBoot" class="reader-boot">正在展开书页…</div>
+        <!-- 拖拽边缘调整窗口大小（8 个方向） -->
+        <div class="rs rs-n" data-dir="n"></div>
+        <div class="rs rs-s" data-dir="s"></div>
+        <div class="rs rs-e" data-dir="e"></div>
+        <div class="rs rs-w" data-dir="w"></div>
+        <div class="rs rs-ne" data-dir="ne"></div>
+        <div class="rs rs-nw" data-dir="nw"></div>
+        <div class="rs rs-se" data-dir="se"></div>
+        <div class="rs rs-sw" data-dir="sw"></div>
+      </div>
+    </div>
+
+    <div class="modal-layer hidden" id="modalLayer">
+      <div class="modal" id="modalBox" role="dialog" aria-modal="true"></div>
+    </div>
+    <div class="ctx-menu hidden" id="ctxMenu"></div>
+    <div class="toast-stack" id="toastStack"></div>
+    <div class="global-tip hidden" id="globalTip"></div>
+  </div>
+
+  <script src="js/shared/defaults.js"></script>
+  <script src="js/shared/chapters.js"></script>
+  <script src="js/shared/keys.js"></script>
+  <script src="js/shared/paginator.js"></script>
+  <script src="js/mock/sample-books.js"></script>
+  <script src="js/mock/mock-bridge.js"></script>
+  <script src="js/reader.js"></script>
+  <script src="js/reader-window.js"></script>
+  <script src="js/bookshelf.js"></script>
+</body>
+</html>

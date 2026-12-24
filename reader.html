@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="assets/logo.png">
+  <title>摸鱼阅读器</title>
+  <link rel="stylesheet" href="css/reader.css">
+</head>
+<body class="reader-page">
+  <div id="readerView">
+    <div id="readerRoot" class="reader-root">
+      <div id="dragLayer" class="drag-layer"></div>
+      <div id="page" class="page"></div>
+      <div id="measure" class="measure" aria-hidden="true"></div>
+      <div id="chapterTag" class="chapter-tag"></div>
+      <div id="percent" class="percent">0.0%</div>
+      <div id="stealthIcon" class="stealth-icon"><img src="assets/logo.png" alt=""></div>
+      <div id="readerToast" class="reader-toast"></div>
+      <div id="readerBoot" class="reader-boot">正在展开书页…</div>
+      <!-- 拖拽边缘调整窗口大小（8 个方向） -->
+      <div class="rs rs-n" data-dir="n"></div>
+      <div class="rs rs-s" data-dir="s"></div>
+      <div class="rs rs-e" data-dir="e"></div>
+      <div class="rs rs-w" data-dir="w"></div>
+      <div class="rs rs-ne" data-dir="ne"></div>
+      <div class="rs rs-nw" data-dir="nw"></div>
+      <div class="rs rs-se" data-dir="se"></div>
+      <div class="rs rs-sw" data-dir="sw"></div>
+    </div>
+  </div>
+
+  <script src="js/shared/defaults.js"></script>
+  <script src="js/shared/chapters.js"></script>
+  <script src="js/shared/keys.js"></script>
+  <script src="js/shared/paginator.js"></script>
+  <script src="js/reader.js"></script>
+  <script src="js/reader-boot.js"></script>
+</body>
+</html>
