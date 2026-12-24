@@ -11,10 +11,12 @@
 
   var BLOCK_SIZE = 2400;
 
-  function Paginator(text, chapters, measureEl) {
+  function Paginator(text, chapters, measureEl, measureRenderer) {
     this.text = text || '';
     this.chapters = chapters && chapters.length ? chapters : [{ title: '全文', start: 0, end: this.text.length }];
     this.measureEl = measureEl;
+    // 可选的测量渲染器：fill(el, text)。页面按段落块渲染（支持段间距）时，测量元素必须用同样的结构
+    this.measureRenderer = typeof measureRenderer === 'function' ? measureRenderer : null;
     this.layout = { width: 300, height: 300, charsPerPage: 0 };
     this.blocks = [];
     this.chapterBlocks = [];
@@ -62,7 +64,8 @@
   Paginator.prototype._fits = function (str) {
     var m = this.measureEl;
     if (!m) return true;
-    m.textContent = str;
+    if (this.measureRenderer) this.measureRenderer(m, str);
+    else m.textContent = str;
     // 用 scrollHeight 判断是否超出可视高度
     return m.scrollHeight <= this.layout.height + 1;
   };

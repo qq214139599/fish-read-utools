@@ -30,6 +30,8 @@ let pendingOpen = null;
 const watchState = { shrunk: null, hidden: false };
 let cursorOutsideSince = 0;
 let lastEnterSent = 0;
+// 拖拽缩放窗口期间（鼠标会拖到窗口边缘甚至外面）暂停快速隐藏检测，松手后再给一小段宽限期
+let resizingUntil = 0;
 
 function emitCommand(cmd, extra) {
   const payload = Object.assign({ cmd: cmd }, extra || {});
@@ -48,6 +50,7 @@ function startCursorWatch() {
   setInterval(() => {
     const s = cachedSettings;
     if (!s || s.quickHide === 'off') { cursorOutsideSince = 0; return; }
+    if (Date.now() < resizingUntil) { cursorOutsideSince = 0; return; }
     let p, b;
     try {
       p = utools.getCursorScreenPoint();
@@ -201,11 +204,26 @@ window.services = {
       }
     },
 
+    /** 拖动窗口：把屏幕坐标增量发给主界面，由 reader-window.js 用 setBounds 移动窗口 */
+    moveBy(dx, dy) {
+      utools.sendToParent('reader:win', { action: 'move', dx: dx, dy: dy });
+    },
+
+    moveEnd() {
+      utools.sendToParent('reader:win', { action: 'move-end' });
+    },
+
     resize(dir, dx, dy) {
+      // 拖拽缩放中：持续续期，避免鼠标拖出窗口边界时被快速隐藏打断
+      resizingUntil = Date.now() + 800;
+      cursorOutsideSince = 0;
       utools.sendToParent('reader:win', { action: 'resize', dir: dir, dx: dx, dy: dy });
     },
 
     resizeEnd() {
+      // 松手后再留 450ms 宽限期（此时鼠标通常还在窗口边缘上），之后恢复快速隐藏检测
+      resizingUntil = Date.now() + 450;
+      cursorOutsideSince = 0;
       utools.sendToParent('reader:win', { action: 'resize-end' });
     },
 

@@ -183,6 +183,21 @@ const services = {
     }
   },
 
+  colorPicker: {
+    /** 屏幕截屏取色兜底（页面优先用 EyeDropper API；不可用时退回 uTools 框选截屏，取选区中心颜色） */
+    capture() {
+      return new Promise(function (resolve) {
+        try {
+          if (!utools || typeof utools.screenCapture !== 'function') return resolve(null);
+          var ret = utools.screenCapture(function (imgBase64) { resolve(imgBase64 || null); });
+          if (ret && typeof ret.then === 'function') {
+            ret.then(function (v) { resolve(v || null); }, function () { resolve(null); });
+          }
+        } catch (e) { resolve(null); }
+      });
+    }
+  },
+
   settings: {
     get() {
       return cachedSettings;

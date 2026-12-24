@@ -1,6 +1,6 @@
 {
   "name": "moyu-reader-replica",
-  "version": "3.0.0",
+  "version": "3.2.0",
   "private": true,
   "description": "uTools 插件「摸鱼阅读」复刻练习版：本地 TXT/EPUB/MOBI 书架 + 悬浮分页阅读器 + 老板键快速隐藏 + 全局关键字控制",
   "scripts": {

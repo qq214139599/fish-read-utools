@@ -112,9 +112,35 @@ function startServer() {
   await shot('04-settings-function.png');
   await (await page.$('[data-combo-field="prevKeys"]')).click();
   await page.keyboard.press('q');
+  // 退出阅读快捷键设为 x
+  await (await page.$('[data-combo-field="exitKeys"]')).click();
+  await page.keyboard.press('x');
   await page.selectOption('[data-field="quickHide"]', 'icon');
   await page.click('[data-settings-tab="appearance"]');
   await page.waitForTimeout(200);
+  // 屏幕取色（用假 EyeDropper 模拟系统取色器返回 #336699）
+  await page.evaluate(() => {
+    window.__pickCount = 0;
+    window.EyeDropper = function () {
+      this.open = function () { window.__pickCount++; return Promise.resolve({ sRGBHex: '#336699' }); };
+    };
+  });
+  await page.click('[data-pick="bgColor"]');
+  await page.waitForTimeout(250);
+  const pickedBg = await page.$eval('[data-field="bgColor"]', (el) => el.value.toLowerCase());
+  const pickedHex = await page.$eval('.color-hex[data-hex="bgColor"]', (el) => el.textContent);
+  const pickedPreview = await page.$eval('#settingsPreview', (el) => getComputedStyle(el).backgroundColor);
+  const pickCount = await page.evaluate(() => window.__pickCount);
+  console.log('屏幕取色:', pickedBg, pickedHex, pickedPreview);
+  if (pickCount !== 1) issues.push('取色按钮未调用 EyeDropper');
+  if (pickedBg !== '#336699') issues.push('取色后颜色输入框未更新: ' + pickedBg);
+  if (pickedHex !== '#336699') issues.push('取色后 hex 文本未更新: ' + pickedHex);
+  if (pickedPreview.indexOf('51, 102, 153') === -1) issues.push('取色后预览背景未更新: ' + pickedPreview);
+  // 取色后恢复默认主题背景，避免影响后续背景透明度断言
+  await page.click('.swatch[data-theme="0"]');
+  await page.waitForTimeout(150);
+  // 段间距 20px
+  await page.fill('[data-field="paragraphSpacing"]', '20');
   await page.$eval('[data-field="bgTransparency"]', (el) => { el.value = '1'; el.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.waitForTimeout(400);
   const pvBgFull = await page.$eval('#settingsPreview', (el) => getComputedStyle(el).backgroundColor);
@@ -138,6 +164,25 @@ function startServer() {
   }));
   console.log('阅读背景(100% 透明):', bgInfo.root);
   if (!/rgba\(247, 241, 227, 0\)/.test(bgInfo.root)) issues.push('阅读视图背景未透明: ' + bgInfo.root);
+  // 段间距：原文空行合并为段落分隔（不再单独占一行），非末段段落 padding-bottom = 20px
+  const paraInfo = await page.evaluate(() => {
+    const lns = Array.prototype.slice.call(document.querySelectorAll('#page .ln'));
+    const first = lns[0];
+    const last = lns[lns.length - 1];
+    return {
+      count: lns.length,
+      emptyCount: lns.filter((el) => !el.textContent.trim()).length,
+      firstPad: first ? getComputedStyle(first).paddingBottom : null,
+      lastPad: last ? getComputedStyle(last).paddingBottom : null,
+      gapVar: getComputedStyle(document.documentElement).getPropertyValue('--reader-para-gap').trim()
+    };
+  });
+  console.log('段间距渲染:', JSON.stringify(paraInfo));
+  if (paraInfo.count < 3) issues.push('页面未按段落块渲染');
+  if (paraInfo.emptyCount !== 0) issues.push('原文空行不应再渲染成空白段落块: ' + paraInfo.emptyCount);
+  if (paraInfo.firstPad !== '20px') issues.push('段间距未生效: ' + paraInfo.firstPad);
+  if (paraInfo.lastPad !== '0px') issues.push('末段不应追加段间距: ' + paraInfo.lastPad);
+  if (paraInfo.gapVar !== '20px') issues.push('--reader-para-gap 未生效: ' + paraInfo.gapVar);
   await shot('02-reader-embedded.png');
 
   // 键盘翻页：点击阅读区（默认左键下一页）→ 按 q（上一页）
@@ -150,6 +195,16 @@ function startServer() {
   console.log('翻页:', p1, '->(点击)', p2, '->(q)', p3);
   if (p2 === p1) issues.push('鼠标左键翻页无效');
   if (p3 === p2) issues.push('自定义快捷键 q 翻页无效');
+
+  // 退出阅读快捷键 x：按下立即关闭阅读器（预览里为关闭阅读卡片），随后重新打开继续测试
+  await page.keyboard.press('x');
+  await page.waitForTimeout(400);
+  const closedByX = !(await page.evaluate(() => document.body.classList.contains('reading')));
+  console.log('退出阅读快捷键 x 关闭阅读器:', closedByX);
+  if (!closedByX) issues.push('退出阅读快捷键 x 未关闭阅读器');
+  await page.click('.book-card:has(.book-title:text("摸鱼修仙传"))');
+  await page.waitForSelector('#readerView:not(.hidden)');
+  await page.waitForTimeout(400);
 
   // 快速隐藏：缩小为图标（无动画）→ 移回恢复
   await leaveReader();
@@ -215,6 +270,20 @@ function startServer() {
   await page.click('.book-card:has(.book-title:text("摸鱼修仙传"))');
   await page.waitForSelector('#readerView:not(.hidden)');
   await page.waitForTimeout(400);
+  // 窗口移动：按住拖动层中间拖动，卡片位置跟随移动
+  const beforeMove = await readerBox();
+  const mx = beforeMove.x + beforeMove.w / 2;
+  const my = beforeMove.y + beforeMove.h / 2;
+  await page.mouse.move(mx, my);
+  await page.mouse.down();
+  for (let i = 1; i <= 5; i++) await page.mouse.move(mx + i * 8, my + i * 6, { steps: 2 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  const afterMove = await readerBox();
+  console.log('拖动窗口:', Math.round(beforeMove.x) + ',' + Math.round(beforeMove.y) + ' → ' + Math.round(afterMove.x) + ',' + Math.round(afterMove.y));
+  if (Math.abs((afterMove.x - beforeMove.x) - 40) > 4 || Math.abs((afterMove.y - beforeMove.y) - 30) > 4) {
+    issues.push('窗口移动拖拽无效: dx=' + (afterMove.x - beforeMove.x) + ' dy=' + (afterMove.y - beforeMove.y));
+  }
   await leaveReader();
   await page.waitForTimeout(900);
   let b2 = await readerBox();

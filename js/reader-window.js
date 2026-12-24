@@ -261,6 +261,22 @@
     } catch (e) { /* ignore */ }
   }
 
+  function moveBy(dx, dy) {
+    if (!alive(win) || state.shrunk) return;
+    dx = Math.round(Number(dx) || 0);
+    dy = Math.round(Number(dy) || 0);
+    if (!dx && !dy) return;
+    try {
+      var b = win.getBounds();
+      win.setBounds({ x: b.x + dx, y: b.y + dy, width: b.width, height: b.height }, false);
+    } catch (e) { /* ignore */ }
+  }
+
+  function moveEnd() {
+    if (!alive(win) || state.shrunk) return;
+    try { saveBounds(win.getBounds()); } catch (e) { /* ignore */ }
+  }
+
   function resizeEnd() {
     if (!alive(win) || state.shrunk) return;
     try {
@@ -301,7 +317,9 @@
     } else if (payload.action === 'show') {
       state.hidden = false;
       if (alive(win)) { try { win.show(); } catch (e) { /* ignore */ } }
-    } else if (payload.action === 'resize') resizeBy(payload.dir, payload.dx, payload.dy);
+    } else if (payload.action === 'move') moveBy(payload.dx, payload.dy);
+    else if (payload.action === 'move-end') moveEnd();
+    else if (payload.action === 'resize') resizeBy(payload.dir, payload.dx, payload.dy);
     else if (payload.action === 'resize-end') resizeEnd();
     else if (payload.action === 'close') close();
   }

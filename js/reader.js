@@ -78,6 +78,7 @@
     rootStyle.setProperty('--reader-fg', s.fgColor);
     rootStyle.setProperty('--reader-font-size', s.fontSize + 'px');
     rootStyle.setProperty('--reader-line-height', String(s.lineHeight));
+    rootStyle.setProperty('--reader-para-gap', (Number(s.paragraphSpacing) || 0) + 'px');
     rootStyle.setProperty('--reader-font-family', D.FONT_STACKS[s.fontFamily] || D.FONT_STACKS.system);
     els.chapterTag.style.display = s.showChapter ? '' : 'none';
     els.percent.style.display = s.showPercent ? '' : 'none';
@@ -100,11 +101,49 @@
 
   /* ------------------------------ 渲染 ------------------------------ */
 
+  /**
+   * 把文本按「段落」渲染成块（.ln），以支持「段间距」设置：
+   *  - 原文中的空行只作为段落分隔，不再单独占一行（v3.1.1 起，修复段间距=0 时仍有一整行空白的问题）
+   *  - 段落内部保留单个换行（硬换行的小说也能正常显示），超出自动换行
+   *  - 段间距通过 CSS 变量 --reader-para-gap 给非末段段落追加 padding-bottom
+   * 同时作为分页测量渲染器传给 Paginator，保证测量结果与页面渲染一致。
+   */
+  function fillPage(el, text) {
+    if (!el) return;
+    var frag = document.createDocumentFragment();
+    var str = String(text == null ? '' : text).replace(/\n+$/, '');
+    if (str === '') {
+      var blank = document.createElement('div');
+      blank.className = 'ln';
+      blank.appendChild(document.createElement('br'));
+      frag.appendChild(blank);
+    } else {
+      // 空行（可含空格/全角空格）作为段落分隔，连续多个空行只算一个分隔
+      var paras = str.split(/\n[ \t\u3000]*\n+/);
+      for (var i = 0; i < paras.length; i++) {
+        var para = paras[i].replace(/^\n+|\n+$/g, '');
+        if (para === '') continue;
+        var div = document.createElement('div');
+        div.className = 'ln';
+        div.textContent = para;
+        frag.appendChild(div);
+      }
+      if (!frag.childNodes.length) {
+        var empty = document.createElement('div');
+        empty.className = 'ln';
+        empty.appendChild(document.createElement('br'));
+        frag.appendChild(empty);
+      }
+    }
+    el.textContent = '';
+    el.appendChild(frag);
+  }
+
   function render() {
     var p = state.paginator;
     if (!p || !state.current) return;
     var info = state.current;
-    els.page.textContent = info.text;
+    fillPage(els.page, info.text);
     els.chapterTag.textContent = info.chapterTitle || '';
     els.percent.textContent = (info.percent * 100).toFixed(1) + '%';
     scheduleSaveProgress();
@@ -251,6 +290,8 @@
   function enterStealth() {
     var mode = state.settings.quickHide;
     if (!state.active || mode === 'off' || state.stealth) return;
+    // 拖拽缩放窗口期间不进入隐藏态
+    if (document.body.classList.contains('resizing')) return;
     rlog('enterStealth', mode, 'windowMove=' + !!state.settings.windowMove);
     // 进入隐藏态时先撤掉拖动层，避免缩小后的图标/透明窗口被 drag 区域挡住而无法双击恢复
     document.body.classList.remove('movable');
@@ -297,6 +338,8 @@
 
   function onMouseLeave(e) {
     if (e && e.relatedTarget) return;
+    // 正在拖拽边缘缩放窗口时（鼠标可能被拖出窗口范围）不触发快速隐藏
+    if (document.body.classList.contains('resizing')) return;
     // 开启「窗口移动」后，鼠标经过 -webkit-app-region: drag 拖动层时页面会被误触发 mouseleave，
     // 此时完全交给 preload 的光标轮询判断（浏览器预览模式除外）
     var isMock = !!(svc.env && svc.env.isMock);
@@ -360,10 +403,49 @@
     var combo = Keys.comboFromEvent(e);
     if (!combo) return;
     var s = state.settings;
+    // 退出阅读快捷键：在阅读器窗口按该键立即关闭阅读窗口
+    if (matchCombo(s.exitKeys, combo)) {
+      e.preventDefault();
+      rlog('exit key -> close reader', combo);
+      closeBook();
+      return;
+    }
     if (matchCombo(s.prevKeys, combo)) { e.preventDefault(); prevPage(); return; }
     if (matchCombo(s.nextKeys, combo)) { e.preventDefault(); nextPage(); return; }
     if (matchCombo(s.prevChapterKeys, combo)) { e.preventDefault(); prevChapter(); return; }
     if (matchCombo(s.nextChapterKeys, combo)) { e.preventDefault(); nextChapter(); return; }
+  }
+
+  /* ------------------------------ 拖拽移动窗口（手动实现，不依赖 -webkit-app-region） ------------------------------ */
+
+  var dragState = null;
+
+  function onDragDown(e) {
+    if (!state.active || !state.settings.windowMove || state.stealth) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (state.hideTimer) { clearTimeout(state.hideTimer); state.hideTimer = null; }
+    dragState = { x: e.screenX || 0, y: e.screenY || 0 };
+    try { els.dragLayer.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    document.body.classList.add('dragging');
+  }
+
+  function onDragMove(e) {
+    if (!dragState) return;
+    var dx = (e.screenX || 0) - dragState.x;
+    var dy = (e.screenY || 0) - dragState.y;
+    if (!dx && !dy) return;
+    dragState.x = e.screenX || 0;
+    dragState.y = e.screenY || 0;
+    if (svc.reader && typeof svc.reader.moveBy === 'function') svc.reader.moveBy(dx, dy);
+  }
+
+  function onDragUp() {
+    if (!dragState) return;
+    dragState = null;
+    document.body.classList.remove('dragging');
+    if (svc.reader && typeof svc.reader.moveEnd === 'function') svc.reader.moveEnd();
   }
 
   /* ------------------------------ 拖拽边缘调整窗口大小 ------------------------------ */
@@ -376,12 +458,14 @@
     if (!dir) return;
     e.preventDefault();
     e.stopPropagation();
+    if (state.hideTimer) { clearTimeout(state.hideTimer); state.hideTimer = null; }
     resizeState = { dir: dir, x: e.clientX, y: e.clientY };
     try { this.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     document.body.classList.add('resizing');
   }
 
   function onResizeMove(e) {
+    if (dragState) { onDragMove(e); return; }
     if (!resizeState) return;
     var dx = e.clientX - resizeState.x;
     var dy = e.clientY - resizeState.y;
@@ -392,6 +476,7 @@
   }
 
   function onResizeUp() {
+    if (dragState) onDragUp();
     if (!resizeState) return;
     var dir = resizeState.dir;
     resizeState = null;
@@ -466,7 +551,7 @@
     applyStyles();
     // 浏览器预览模式：先让 mock 把阅读视图摆成悬浮小窗尺寸，再测量分页
     if (svc.reader && typeof svc.reader.layout === 'function') svc.reader.layout();
-    state.paginator = new Paginator(state.text, state.chapters, els.measure);
+    state.paginator = new Paginator(state.text, state.chapters, els.measure, fillPage);
     state.paginator.setLayout(computeLayout());
     state.current = null;
     var offset = typeof payload.offset === 'number' ? payload.offset : 0;
@@ -588,6 +673,9 @@
   });
 
   window.addEventListener('beforeunload', flushProgress);
+
+  // 拖动窗口（窗口移动开启时，按住中间拖动层移动窗口）
+  els.dragLayer.addEventListener('pointerdown', onDragDown);
 
   // 缩放把手
   var handles = els.root.querySelectorAll('.rs');

@@ -500,7 +500,10 @@
   }
 
   function colorHtml(name, value) {
-    return '<div class="color-field"><input type="color" data-field="' + name + '" value="' + esc(value) + '"><span class="color-hex" data-hex="' + name + '">' + esc(String(value).toUpperCase()) + '</span></div>';
+    return '<div class="color-field"><input type="color" data-field="' + name + '" value="' + esc(value) + '"><span class="color-hex" data-hex="' + name + '">' + esc(String(value).toUpperCase()) + '</span>' +
+      '<button type="button" class="pick-btn" data-pick="' + name + '" title="屏幕取色：到别的应用里取色">' +
+        '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M18.5 3.5a2.1 2.1 0 0 1 3 3l-2.3 2.3 1 1-1.6 1.6-1-1L9 19l-4.5 1 1-4.5L14.1 6.9l-1-1L14.7 4.3l1 1 2.8-1.8Z"/><path d="m6.5 15.5 2 2"/></svg>' +
+      '</button></div>';
   }
 
   function comboHtml(name, list) {
@@ -525,6 +528,7 @@
       field('字体', selectHtml('fontFamily', D.FONT_OPTIONS, f.fontFamily)) +
       field('字号', numberHtml('fontSize', f.fontSize, 11, 42, 1) + '<span class="field-hint">px</span>') +
       field('行高', numberHtml('lineHeight', f.lineHeight, 1.2, 3.2, 0.05)) +
+      field('段间距', numberHtml('paragraphSpacing', f.paragraphSpacing, 0, 60, 1) + '<span class="field-hint">px</span>', '段落之间的间距（px）。原文中的空行只作为段落分隔，不再单独占一行；由这里控制段落之间的留白，0 为段落紧贴（不额外留白）。') +
       field('每页字数', numberHtml('charsPerPage', f.charsPerPage, 0, 5000, 10) + '<span class="field-hint">0 = 自动</span>', '每页最多显示多少个字。填 0 表示按窗口大小自动分页；填正数则每页不超过该字数（可能留白）。') +
       field('窗口宽度', numberHtml('readerWidth', f.readerWidth, 260, 2400, 10) + '<span class="field-hint">px</span>', '阅读器窗口宽度。保存设置后会立即调整已打开的阅读器窗口大小。') +
       field('窗口高度', numberHtml('readerHeight', f.readerHeight, 180, 1600, 10) + '<span class="field-hint">px</span>', '阅读器窗口高度。保存设置后会立即调整已打开的阅读器窗口大小。') +
@@ -532,7 +536,8 @@
       field('显示章节名', switchHtml('showChapter', f.showChapter), '在阅读器左上角以浅色小字显示当前章节标题。') +
       field('实时预览', '<div class="pv-wrap"><div class="settings-preview" id="settingsPreview">' +
         '<div class="pv-chapter">第一章 外门弟子</div>' +
-        '<div class="pv-text">青云宗外门，晨钟刚响过三声，演武场上已经站满了人。摸鱼不是偷懒，是把每一分力气都用在刀刃上。</div>' +
+        '<div class="pv-text pv-p1">青云宗外门，晨钟刚响过三声，演武场上已经站满了人。</div>' +
+        '<div class="pv-text pv-p2">摸鱼不是偷懒，是把每一分力气都用在刀刃上。</div>' +
       '</div></div>', '', 'span-2');
   }
 
@@ -542,6 +547,7 @@
       field('下一页', comboHtml('nextKeys', f.nextKeys), '阅读器内部快捷键：点击输入框后直接按下想要的键。仅在阅读器窗口激活时生效。') +
       field('上一章', comboHtml('prevChapterKeys', f.prevChapterKeys), '阅读器内部快捷键：跳转到上一章开头。') +
       field('下一章', comboHtml('nextChapterKeys', f.nextChapterKeys), '阅读器内部快捷键：跳转到下一章开头。') +
+      field('退出阅读', comboHtml('exitKeys', f.exitKeys), '在阅读器窗口中按下该快捷键会立即关闭阅读器窗口（ESC 始终可用）。点击输入框后直接按键录入；点右侧 × 可清除。') +
       field('窗口移动', switchHtml('windowMove', f.windowMove), '打开此选项后可直接按住阅读器窗口拖动位置，窗口四周留了 7px 边缘仍可拖拽调整大小。开启后鼠标翻页、滚轮翻页会失效（拖动层拦截点击）；快速隐藏已改为由主进程轮询鼠标位置触发，可与窗口移动同时使用。') +
       field('快速隐藏', selectHtml('quickHide', D.QUICK_HIDE_OPTIONS, f.quickHide), '鼠标移出阅读器窗口时的老板键行为。已与「窗口移动」兼容：开启窗口移动后由主进程轮询鼠标位置触发隐藏与恢复。') +
       field('移入延迟', numberHtml('hideDelay', f.hideDelay, 0, 5000, 50) + '<span class="field-hint">ms</span>', '鼠标移出后等待多少毫秒再隐藏，0 为立即隐藏。') +
@@ -559,7 +565,7 @@
       field('自动保存进度', switchHtml('saveProgress', f.saveProgress), '每次翻页后自动记录阅读位置，下次打开同一本书会从上次的位置继续阅读。') +
       field('数据目录', '<div class="data-path-row"><input class="inp" type="text" readonly value="' + esc(isMock ? '浏览器预览模式（localStorage / IndexedDB）' : dataDir) + '">' +
         (isMock ? '' : '<button class="btn outline" data-action="open-data-dir">打开</button>') + '</div>', '书架数据、正文缓存、封面与设置都保存在这个目录中。', 'span-2') +
-      field('关于', '<div style="font-size:12.5px;color:#6b7684;line-height:1.7">摸鱼阅读 · 复刻版 v3.0.0 —— 根据公开教程与关键字约定复刻的练习作品，支持本地 TXT / EPUB / MOBI、分页阅读、老板键快速隐藏与全局关键字控制。</div>', '', 'span-2');
+      field('关于', '<div style="font-size:12.5px;color:#6b7684;line-height:1.7">摸鱼阅读 · 复刻版 v3.2.0 —— 根据公开教程与关键字约定复刻的练习作品，支持本地 TXT / EPUB / MOBI、分页阅读、老板键快速隐藏与全局关键字控制。</div>', '', 'span-2');
   }
 
   function renderSettingsModal() {
@@ -625,6 +631,8 @@
     pv.style.fontFamily = D.FONT_STACKS[f.fontFamily] || D.FONT_STACKS.system;
     pv.style.fontSize = (Number(f.fontSize) || 17) + 'px';
     pv.style.lineHeight = Number(f.lineHeight) || 1.9;
+    var p2 = pv.querySelector('.pv-p2');
+    if (p2) p2.style.marginTop = (Number(f.paragraphSpacing) || 0) + 'px';
     $$('.color-hex', els.modalBox).forEach(function (s) {
       var v = f[s.dataset.hex];
       if (v) s.textContent = String(v).toUpperCase();
@@ -670,6 +678,75 @@
     closeModal();
     applySettingsLocally(saved || f);
     showToast('设置已保存', 'success');
+  }
+
+  /* ------------------------------ 屏幕取色（取色器） ------------------------------ */
+
+  function applyPickedColor(name, hex) {
+    if (!/^#[0-9a-fA-F]{6}$/.test(hex || '')) return;
+    var input = els.modalBox.querySelector('input[data-field="' + name + '"]');
+    if (!input) return;
+    input.value = hex.toLowerCase();
+    var hexEl = els.modalBox.querySelector('.color-hex[data-hex="' + name + '"]');
+    if (hexEl) hexEl.textContent = hex.toUpperCase();
+    // 同步到表单数据与实时预览
+    readSettingsForm();
+    updatePreviewDom();
+    showToast('已取色：' + hex.toUpperCase(), 'success', 1200);
+  }
+
+  /** 对截屏 dataURL 取中心区域平均色（utools.screenCapture 兜底路径） */
+  function sampleColorFromDataUrl(dataUrl) {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var sw = Math.max(1, Math.min(9, img.width));
+          var sh = Math.max(1, Math.min(9, img.height));
+          var sx = Math.max(0, Math.floor((img.width - sw) / 2));
+          var sy = Math.max(0, Math.floor((img.height - sh) / 2));
+          var cv = document.createElement('canvas');
+          cv.width = sw;
+          cv.height = sh;
+          var ctx = cv.getContext('2d');
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+          var d = ctx.getImageData(0, 0, sw, sh).data;
+          var r = 0, g = 0, b = 0, n = sw * sh;
+          for (var i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+          r = Math.round(r / n); g = Math.round(g / n); b = Math.round(b / n);
+          var hex = '#' + [r, g, b].map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join('');
+          resolve(hex);
+        } catch (e) { resolve(null); }
+      };
+      img.onerror = function () { resolve(null); };
+      img.src = dataUrl;
+    });
+  }
+
+  function pickScreenColor(name) {
+    // 1) EyeDropper API：系统级取色器，可在任意应用上点选取色（Chromium 99+ / Electron 支持）
+    if (typeof window.EyeDropper === 'function') {
+      try {
+        var ed = new window.EyeDropper();
+        ed.open().then(function (res) {
+          if (res && res.sRGBHex) applyPickedColor(name, res.sRGBHex);
+        }).catch(function () { /* 用户按 ESC 取消 */ });
+        return;
+      } catch (e) { /* 走兜底 */ }
+    }
+    // 2) uTools 截屏框选取色（取所选区域中心颜色）
+    if (svc.colorPicker && typeof svc.colorPicker.capture === 'function') {
+      showToast('请拖拽框选要取色的区域（取选区中心颜色）', 'info', 1800);
+      Promise.resolve(svc.colorPicker.capture()).then(function (dataUrl) {
+        if (!dataUrl) return null;
+        return sampleColorFromDataUrl(dataUrl);
+      }).then(function (hex) {
+        if (hex) applyPickedColor(name, hex);
+        else showToast('未取到颜色（可能已取消）', 'info', 1400);
+      }).catch(function () { showToast('取色失败', 'error', 1400); });
+      return;
+    }
+    showToast('当前环境不支持屏幕取色', 'info');
   }
 
   /* ------------------------------ 章节列表弹窗 ------------------------------ */
@@ -917,6 +994,7 @@
         '<li><b>鼠标翻页</b>：默认左键下一页、右键上一页；可在设置里关闭或反过来。开启「窗口移动」时会失效（拖动层拦截点击），需要翻页时请关闭窗口移动。</li>' +
         '<li><b>滚轮翻页</b>：默认上滚上一页、下滚下一页；可调滚轮延迟。开启「窗口移动」时会失效，需要时请关闭窗口移动。</li>' +
         '<li><b>自动翻页</b>：在设置里填自动翻页间隔（秒），再用全局关键字 <code>toggle-auto-page</code> 开始 / 停止。</li>' +
+        '<li><b>退出阅读</b>：在「设置 → 阅读器功能 → 退出阅读」里可录入一个快捷键，阅读器窗口激活时按下立即关闭阅读窗口（<code>ESC</code> 始终可用）。</li>' +
       '</ol>' +
       '<h3>四、老板键与全局快捷键关键字</h3>' +
       '<p>在 uTools「设置 → 快捷方式」中新增全局快捷键，目标填写下面的关键字（或在「已安装插件 → 摸鱼阅读·复刻版」中点击对应指令 →「设置全局快捷键」）：</p>' +
@@ -935,6 +1013,7 @@
       '<p>在「设置 → 阅读器功能 → 快速隐藏」中选择鼠标移出窗口时的行为：完全隐藏（移回显示）、只保留右下角百分比、缩小为小图标（移回或双击图标显示）、完全隐藏后双击窗口区域显示等。选择「双击…恢复」的模式时，把鼠标移到小图标 / 原窗口区域双击即可恢复。</p>' +
       '<p>快速隐藏作用于<b>阅读器悬浮窗口</b>：由阅读器窗口 preload 每 80ms 轮询鼠标位置触发（窗口设置了 backgroundThrottling:false，不会被后台节流），缩小/恢复<b>没有动画、立即生效</b>。开启「窗口移动」时快速隐藏依然有效；鼠标翻页 / 滚轮翻页会被拖动层拦截，需要翻页时请关闭窗口移动。</p>' +
       '<p>窗口是透明窗口：在「设置 → 阅读器外观 → 背景透明度」可把背景调到 0%–100%（0% 完全不透明，100% 背景完全透明只剩文字），只有背景变透明、文字始终保持不透明，越透明越能透出后面的桌面或其它窗口。</p>' +
+      '<p>段落排版：在「设置 → 阅读器外观」可调整「字号 / 行高 / 段间距」。原文中的空行只作为段落分隔（不再单独占一行），段落之间的留白由「段间距」控制，0 为段落紧贴；颜色右侧的取色按钮可用系统取色器从其它应用取色。</p>' +
       '<h3>六、调整阅读器窗口大小</h3>' +
       '<p>把鼠标移到阅读器窗口<b>四周或四个角</b>（8 个方向把手）按住拖动即可调整大小，开启「窗口移动」时同样可用（中间区域用于拖动窗口）；也可以在「设置 → 阅读器外观」中填写窗口宽度、高度。调整后约 10 秒自动保存窗口位置与尺寸。</p>' +
       '<h3>七、弹窗关闭方式</h3>' +
@@ -1080,6 +1159,13 @@
   /* ---------- 弹窗内事件委托 ---------- */
 
   els.modalBox.addEventListener('click', function (e) {
+    var pickEl = e.target.closest('[data-pick]');
+    if (pickEl) {
+      e.preventDefault();
+      e.stopPropagation();
+      pickScreenColor(pickEl.getAttribute('data-pick'));
+      return;
+    }
     var actionEl = e.target.closest('[data-action]');
     if (actionEl) {
       var action = actionEl.dataset.action;

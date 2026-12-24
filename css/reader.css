@@ -42,15 +42,13 @@ html, body.reader-page {
 
 /* 「完全隐藏，双击窗口区域恢复」：用 CSS 透明度而不是窗口 setOpacity(0)
    —— macOS 上窗口 alpha 为 0 会被系统当成点击穿透，收不到双击；CSS 透明不会 */
-body.stealth-invisible .reader-root { opacity: 0; }
+body.stealth-invisible #readerView .reader-root { opacity: 0; }
 
 #readerView .page {
   position: absolute;
   inset: 0;
   padding: 25px 22px 28px 22px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  white-space: normal;
   letter-spacing: 0;
   overflow: hidden;
   -webkit-user-select: none;
@@ -68,13 +66,24 @@ body.stealth-invisible .reader-root { opacity: 0; }
   border: 0;
   width: 300px;
   height: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  white-space: normal;
   letter-spacing: 0;
   font-family: inherit;
   font-size: inherit;
   line-height: inherit;
+}
+
+/* 段落块：每行文本一个 .ln（支持段间距设置 --reader-para-gap） */
+#readerView .ln {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  letter-spacing: 0;
+}
+/* 段间距：只给非末段段落追加底部间距（原文空行已合并为段落分隔，不再单独占一行） */
+#readerView .ln:not(:last-child) {
+  padding-bottom: var(--reader-para-gap, 0px);
 }
 
 #readerView .chapter-tag {
@@ -113,10 +122,15 @@ body.stealth-invisible .reader-root { opacity: 0; }
   inset: 7px;
   border-radius: 6px;
   z-index: 20;
-  -webkit-app-region: drag;
+  /* 手动拖动（pointerdown/pointermove 计算屏幕坐标增量，由主界面 setBounds 移动窗口），
+     不依赖 -webkit-app-region: drag（uTools 自定义窗口里它不稳定） */
+  cursor: move;
+  touch-action: none;
 }
-body.movable .drag-layer { display: block; }
-body.movable .reader-root { cursor: move; }
+/* 注意：需要带上 #readerView 才能压过上面的 #readerView .drag-layer { display:none } */
+body.movable #readerView .drag-layer { display: block; }
+body.movable #readerView .reader-root { cursor: move; }
+body.dragging #readerView .reader-root { cursor: move; }
 
 /* 缩放把手：8 个方向，位于拖动层之上 */
 #readerView .rs {
@@ -134,9 +148,9 @@ body.movable .reader-root { cursor: move; }
 #readerView .rs-sw { left: 0; bottom: 0; width: 14px; height: 14px; cursor: nesw-resize; }
 #readerView .rs-se { right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; }
 /* 隐藏/缩小状态下不响应缩放 */
-body.stealth-shrink-icon .rs,
-body.stealth-shrink-percent .rs,
-body.stealth-invisible .rs { display: none; }
+body.stealth-shrink-icon #readerView .rs,
+body.stealth-shrink-percent #readerView .rs,
+body.stealth-invisible #readerView .rs { display: none; }
 
 #readerView .stealth-icon {
   display: none;
@@ -152,21 +166,21 @@ body.stealth-invisible .rs { display: none; }
   pointer-events: none;
 }
 
-/* 缩小为小图标（无动画，立即切换） */
-body.stealth-shrink-icon .page,
-body.stealth-shrink-icon .percent,
-body.stealth-shrink-icon .chapter-tag,
-body.stealth-shrink-icon .reader-toast,
-body.stealth-shrink-icon .drag-layer { display: none; }
-body.stealth-shrink-icon .stealth-icon { display: flex; }
+/* 缩小为小图标（无动画，立即切换）。选择器统一带 #readerView，压过 #readerView .xxx 的 ID 规则 */
+body.stealth-shrink-icon #readerView .page,
+body.stealth-shrink-icon #readerView .percent,
+body.stealth-shrink-icon #readerView .chapter-tag,
+body.stealth-shrink-icon #readerView .reader-toast,
+body.stealth-shrink-icon #readerView .drag-layer { display: none; }
+body.stealth-shrink-icon #readerView .stealth-icon { display: flex; }
 
 /* 只保留右下角百分比 */
-body.stealth-shrink-percent .page,
-body.stealth-shrink-percent .chapter-tag,
-body.stealth-shrink-percent .stealth-icon,
-body.stealth-shrink-percent .reader-toast,
-body.stealth-shrink-percent .drag-layer { display: none; }
-body.stealth-shrink-percent .percent {
+body.stealth-shrink-percent #readerView .page,
+body.stealth-shrink-percent #readerView .chapter-tag,
+body.stealth-shrink-percent #readerView .stealth-icon,
+body.stealth-shrink-percent #readerView .reader-toast,
+body.stealth-shrink-percent #readerView .drag-layer { display: none; }
+body.stealth-shrink-percent #readerView .percent {
   position: absolute;
   inset: 0;
   display: flex;

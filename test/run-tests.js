@@ -260,6 +260,16 @@ test('背景透明度（0=不透明，1=全透明）规范化、旧字段迁移�
   assert.strictEqual(D.normalizeSettings({ bgOpacity: 0.3 }).bgTransparency, 0.7);
   assert.strictEqual('bgOpacity' in D.normalizeSettings({ bgOpacity: 0.3 }), false);
 });
+test('段间距 paragraphSpacing 与退出阅读快捷键 exitKeys 规范化', () => {
+  const s0 = D.normalizeSettings({});
+  assert.strictEqual(s0.paragraphSpacing, 8, '段间距默认 8px');
+  assert.deepStrictEqual(s0.exitKeys, ['Escape']);
+  assert.strictEqual(D.normalizeSettings({ paragraphSpacing: 999 }).paragraphSpacing, 60);
+  assert.strictEqual(D.normalizeSettings({ paragraphSpacing: -5 }).paragraphSpacing, 0);
+  assert.strictEqual(D.normalizeSettings({ paragraphSpacing: 18.6 }).paragraphSpacing, 19);
+  assert.deepStrictEqual(D.normalizeSettings({ exitKeys: ['x'] }).exitKeys, ['x']);
+  assert.deepStrictEqual(D.normalizeSettings({ exitKeys: [] }).exitKeys, []);
+});
 test('书架视图偏好 shelfView 规范化', () => {
   assert.strictEqual(D.normalizeSettings({}).shelfView, 'grid');
   assert.strictEqual(D.normalizeSettings({ shelfView: 'list' }).shelfView, 'list');

@@ -17,6 +17,7 @@
     fgColor: '#3d3a33',
     fontSize: 17,
     lineHeight: 1.9,
+    paragraphSpacing: 8, // 段间距（px）：原文空行只作段落分隔（不再单独占一行），段间距控制段落之间的留白；0 为段落紧贴
     charsPerPage: 0, // 0 = 自动（按窗口尺寸）
     fontFamily: 'system',
     readerWidth: 520,
@@ -29,6 +30,7 @@
     nextKeys: ['ArrowRight'],
     prevChapterKeys: ['Shift+ArrowLeft'],
     nextChapterKeys: ['Shift+ArrowRight'],
+    exitKeys: ['Escape'], // 退出阅读：在阅读器窗口按该键立即关闭阅读窗口（ESC 始终可用）
     windowMove: false,
     quickHide: 'off',
     hideDelay: 300,
@@ -117,6 +119,7 @@
     // 数值范围保护
     out.fontSize = Math.min(42, Math.max(11, out.fontSize));
     out.lineHeight = Math.min(3.2, Math.max(1.2, out.lineHeight));
+    out.paragraphSpacing = Math.max(0, Math.min(60, Math.round(Number(out.paragraphSpacing) || 0)));
     out.charsPerPage = Math.max(0, Math.min(5000, Math.round(out.charsPerPage)));
     out.readerWidth = Math.max(260, Math.min(2400, Math.round(out.readerWidth)));
     out.readerHeight = Math.max(180, Math.min(1600, Math.round(out.readerHeight)));

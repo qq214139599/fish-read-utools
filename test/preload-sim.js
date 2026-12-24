@@ -253,6 +253,40 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms || 30));
   readerSvc.reader.resizeEnd();
   await tick(15);
 
+  // 10.2) 拖动窗口（窗口移动）：按屏幕坐标增量移动窗口并保存位置
+  const m0 = win.getBounds();
+  readerSvc.reader.moveBy(35, -25);
+  assert.strictEqual(win.getBounds().x, m0.x + 35, '拖动窗口 x 偏移生效');
+  assert.strictEqual(win.getBounds().y, m0.y - 25, '拖动窗口 y 偏移生效');
+  assert.strictEqual(win.getBounds().width, m0.width);
+  readerSvc.reader.moveBy(5, 5);
+  assert.strictEqual(win.getBounds().x, m0.x + 40);
+  readerSvc.reader.moveEnd();
+  await tick(10);
+  assert.strictEqual(mainSvc.settings.get().readerBounds.x, m0.x + 40, '拖动结束后保存窗口位置');
+  win.setBounds(m0);
+  readerSvc.reader.moveEnd();
+  await tick(10);
+
+  // 10.5) 拖拽缩放期间鼠标拖到窗口外不触发快速隐藏；松手后宽限期结束恢复检测
+  // （此时 quickHide=icon、hideDelay=0、windowMove=true）
+  utoolsMock.cursor = { x: 5, y: 5 };
+  await tick(600); // 等上一步 resizeEnd 的宽限期过去
+  readerEvents.cmds.length = 0;
+  readerSvc.reader.resize('e', 12, 0); // 模拟正在拖拽右侧把手，鼠标已在窗口外
+  await tick(320);
+  assert.ok(!readerEvents.cmds.includes('enter-stealth'), '缩放拖拽期间鼠标在窗口外不触发快速隐藏');
+  readerSvc.reader.resize('e', 12, 0); // 持续拖拽
+  await tick(300);
+  assert.ok(!readerEvents.cmds.includes('enter-stealth'), '持续拖拽期间仍不触发快速隐藏');
+  readerSvc.reader.resizeEnd(); // 松手
+  await tick(200);
+  assert.ok(!readerEvents.cmds.includes('enter-stealth'), '松手后的宽限期内不触发快速隐藏');
+  await tick(520);
+  assert.ok(readerEvents.cmds.includes('enter-stealth'), '宽限期结束后鼠标仍在窗口外则恢复触发快速隐藏');
+  win.setBounds(b0);
+  readerEvents.cmds.length = 0;
+
   // 11) 阅读器内切换窗口移动（patchSettings）→ 同步到主界面
   let synced = null;
   mainSvc.on('settings-changed', (s) => { synced = s; });

@@ -613,6 +613,16 @@
         }
       },
 
+      moveBy: function (dx, dy) {
+        if (!mockWin.reading || mockWin.shrunk) return;
+        mockWin.card.x += Math.round(Number(dx) || 0);
+        mockWin.card.y += Math.round(Number(dy) || 0);
+        clampCard();
+        applyCardStyle();
+      },
+
+      moveEnd: function () {},
+
       resize: function (dir, dx, dy) { mockResize(dir, dx, dy); },
 
       resizeEnd: function () {
