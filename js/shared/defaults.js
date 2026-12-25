@@ -34,6 +34,8 @@
     windowMove: false,
     quickHide: 'off',
     hideDelay: 300,
+    iconSize: 56, // 缩小为小图标时的窗口尺寸（px，32–128）
+    customIcon: '', // 自定义小图标（data:image/...;base64 的 dataURL，空 = 使用默认小鱼图标）
     mousePage: 'lr',
     wheelPage: 'natural',
     wheelDelay: 600,
@@ -124,6 +126,8 @@
     out.readerWidth = Math.max(260, Math.min(2400, Math.round(out.readerWidth)));
     out.readerHeight = Math.max(180, Math.min(1600, Math.round(out.readerHeight)));
     out.hideDelay = Math.max(0, Math.min(5000, Math.round(out.hideDelay)));
+    out.iconSize = Math.min(128, Math.max(32, Math.round((Number(out.iconSize) || 56) / 4) * 4));
+    if (typeof out.customIcon !== 'string' || out.customIcon.indexOf('data:image/') !== 0) out.customIcon = '';
     out.wheelDelay = Math.max(80, Math.min(3000, Math.round(out.wheelDelay)));
     out.autoPageSeconds = Math.max(0, Math.min(600, Number(out.autoPageSeconds) || 0));
     if (!/^#[0-9a-fA-F]{6}$/.test(out.bgColor)) out.bgColor = DEFAULT_SETTINGS.bgColor;

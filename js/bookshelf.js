@@ -551,6 +551,13 @@
       field('窗口移动', switchHtml('windowMove', f.windowMove), '打开此选项后可直接按住阅读器窗口拖动位置，窗口四周留了 7px 边缘仍可拖拽调整大小。开启后鼠标翻页、滚轮翻页会失效（拖动层拦截点击）；快速隐藏已改为由主进程轮询鼠标位置触发，可与窗口移动同时使用。') +
       field('快速隐藏', selectHtml('quickHide', D.QUICK_HIDE_OPTIONS, f.quickHide), '鼠标移出阅读器窗口时的老板键行为。已与「窗口移动」兼容：开启窗口移动后由主进程轮询鼠标位置触发隐藏与恢复。') +
       field('移入延迟', numberHtml('hideDelay', f.hideDelay, 0, 5000, 50) + '<span class="field-hint">ms</span>', '鼠标移出后等待多少毫秒再隐藏，0 为立即隐藏。') +
+      field('图标大小', numberHtml('iconSize', f.iconSize, 32, 128, 4) + '<span class="field-hint">px</span>', '「缩小为小图标」模式下小窗口的尺寸（32–128px），图标会随窗口等比缩放。') +
+      field('自定义图标', '<div class="icon-set">' +
+        '<img id="iconPreview" class="icon-preview" src="' + esc(f.customIcon || 'assets/logo.png') + '" alt="">' +
+        '<input type="hidden" data-field="customIcon" value="' + esc(f.customIcon || '') + '">' +
+        '<button type="button" class="btn outline btn-sm" data-action="icon-upload">上传图片</button>' +
+        '<button type="button" class="btn outline btn-sm" data-action="icon-reset">恢复默认</button>' +
+      '</div>', '上传自己的图片作为「缩小为小图标」时显示的图标（建议透明底 PNG；最大 8MB，会自动压缩到 128px 以内）。') +
       field('鼠标翻页', selectHtml('mousePage', D.MOUSE_PAGE_OPTIONS, f.mousePage), '鼠标左键/右键点击阅读器翻页。Windows 系统下需要关闭「窗口移动」选项才能生效。') +
       field('滚轮翻页', selectHtml('wheelPage', D.WHEEL_PAGE_OPTIONS, f.wheelPage), '在阅读器范围内滚动鼠标滚轮翻页。Windows 系统下需要关闭「窗口移动」选项才能生效。') +
       field('滚轮延迟', numberHtml('wheelDelay', f.wheelDelay, 80, 3000, 50) + '<span class="field-hint">ms</span>', '两次滚轮翻页之间的最小间隔，防止一次滚动连续翻好几页。') +
@@ -565,7 +572,7 @@
       field('自动保存进度', switchHtml('saveProgress', f.saveProgress), '每次翻页后自动记录阅读位置，下次打开同一本书会从上次的位置继续阅读。') +
       field('数据目录', '<div class="data-path-row"><input class="inp" type="text" readonly value="' + esc(isMock ? '浏览器预览模式（localStorage / IndexedDB）' : dataDir) + '">' +
         (isMock ? '' : '<button class="btn outline" data-action="open-data-dir">打开</button>') + '</div>', '书架数据、正文缓存、封面与设置都保存在这个目录中。', 'span-2') +
-      field('关于', '<div style="font-size:12.5px;color:#6b7684;line-height:1.7">摸鱼阅读 · 复刻版 v3.2.0 —— 根据公开教程与关键字约定复刻的练习作品，支持本地 TXT / EPUB / MOBI、分页阅读、老板键快速隐藏与全局关键字控制。</div>', '', 'span-2');
+      field('关于', '<div style="font-size:12.5px;color:#6b7684;line-height:1.7">摸鱼阅读 · 复刻版 v3.3.0 —— 根据公开教程与关键字约定复刻的练习作品，支持本地 TXT / EPUB / MOBI、分页阅读、老板键快速隐藏与全局关键字控制。</div>', '', 'span-2');
   }
 
   function renderSettingsModal() {
@@ -678,6 +685,63 @@
     closeModal();
     applySettingsLocally(saved || f);
     showToast('设置已保存', 'success');
+  }
+
+  /* ------------------------------ 自定义小图标 ------------------------------ */
+
+  function setCustomIconInForm(dataUrl) {
+    var hidden = els.modalBox.querySelector('input[data-field="customIcon"]');
+    if (hidden) hidden.value = dataUrl || '';
+    var preview = els.modalBox.querySelector('#iconPreview');
+    if (preview) preview.src = dataUrl || 'assets/logo.png';
+    readSettingsForm();
+  }
+
+  /** 把任意图片压缩成 ≤128px 的 PNG dataURL（透明底保留） */
+  function compressIcon(dataUrl) {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var max = 128;
+          var scale = Math.min(1, max / Math.max(img.width, img.height));
+          var w = Math.max(1, Math.round(img.width * scale));
+          var h = Math.max(1, Math.round(img.height * scale));
+          var cv = document.createElement('canvas');
+          cv.width = w;
+          cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(cv.toDataURL('image/png'));
+        } catch (e) { resolve(dataUrl); }
+      };
+      img.onerror = function () { resolve(''); };
+      img.src = dataUrl;
+    });
+  }
+
+  function uploadCustomIcon() {
+    if (!svc.icon || typeof svc.icon.pick !== 'function') {
+      showToast('当前环境不支持上传图标', 'info');
+      return;
+    }
+    var r;
+    try { r = svc.icon.pick(); } catch (e) { showToast('选择图片失败：' + (e && e.message ? e.message : e), 'error'); return; }
+    Promise.resolve(r).then(function (res) {
+      if (!res || res.canceled) return;
+      if (!res.ok || !res.dataUrl) { showToast('读取图片失败：' + ((res && res.error) || '未知错误'), 'error', 2600); return; }
+      return compressIcon(res.dataUrl).then(function (small) {
+        if (!small || small.indexOf('data:image/') !== 0) { showToast('图片无法处理，请换一张试试', 'error'); return; }
+        setCustomIconInForm(small);
+        showToast('图标已更新，点击「保存」后生效', 'success', 1600);
+      });
+    }).catch(function (e) {
+      showToast('上传图标失败：' + (e && e.message ? e.message : e), 'error', 2400);
+    });
+  }
+
+  function resetCustomIcon() {
+    setCustomIconInForm('');
+    showToast('已恢复默认图标，点击「保存」后生效', 'info', 1600);
   }
 
   /* ------------------------------ 屏幕取色（取色器） ------------------------------ */
@@ -1012,6 +1076,7 @@
       '<h3>五、快速隐藏（老板键）与背景透明</h3>' +
       '<p>在「设置 → 阅读器功能 → 快速隐藏」中选择鼠标移出窗口时的行为：完全隐藏（移回显示）、只保留右下角百分比、缩小为小图标（移回或双击图标显示）、完全隐藏后双击窗口区域显示等。选择「双击…恢复」的模式时，把鼠标移到小图标 / 原窗口区域双击即可恢复。</p>' +
       '<p>快速隐藏作用于<b>阅读器悬浮窗口</b>：由阅读器窗口 preload 每 80ms 轮询鼠标位置触发（窗口设置了 backgroundThrottling:false，不会被后台节流），缩小/恢复<b>没有动画、立即生效</b>。开启「窗口移动」时快速隐藏依然有效；鼠标翻页 / 滚轮翻页会被拖动层拦截，需要翻页时请关闭窗口移动。</p>' +
+      '<p>「缩小为小图标」模式可在「设置 → 阅读器功能」里调整「图标大小」（32–128px）并「上传图片」换成自己的图标（可随时点「恢复默认」换回小鱼图标）。</p>' +
       '<p>窗口是透明窗口：在「设置 → 阅读器外观 → 背景透明度」可把背景调到 0%–100%（0% 完全不透明，100% 背景完全透明只剩文字），只有背景变透明、文字始终保持不透明，越透明越能透出后面的桌面或其它窗口。</p>' +
       '<p>段落排版：在「设置 → 阅读器外观」可调整「字号 / 行高 / 段间距」。原文中的空行只作为段落分隔（不再单独占一行），段落之间的留白由「段间距」控制，0 为段落紧贴；颜色右侧的取色按钮可用系统取色器从其它应用取色。</p>' +
       '<h3>六、调整阅读器窗口大小</h3>' +
@@ -1178,6 +1243,8 @@
         return;
       }
       if (action === 'settings-save') { saveSettings(); return; }
+      if (action === 'icon-upload') { uploadCustomIcon(); return; }
+      if (action === 'icon-reset') { resetCustomIcon(); return; }
       if (action === 'open-data-dir') { if (svc.app.openDataDir) svc.app.openDataDir(); return; }
       if (action === 'chapter-search-toggle') {
         if (!state.chapters) return;

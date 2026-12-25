@@ -20,7 +20,8 @@
     percent: document.getElementById('percent'),
     toast: document.getElementById('readerToast'),
     boot: document.getElementById('readerBoot'),
-    dragLayer: document.getElementById('dragLayer')
+    dragLayer: document.getElementById('dragLayer'),
+    stealthIcon: document.getElementById('stealthIcon')
   };
 
   if (!svc || !D || !Keys || !Paginator || !els.view || !els.root) {
@@ -80,6 +81,14 @@
     rootStyle.setProperty('--reader-line-height', String(s.lineHeight));
     rootStyle.setProperty('--reader-para-gap', (Number(s.paragraphSpacing) || 0) + 'px');
     rootStyle.setProperty('--reader-font-family', D.FONT_STACKS[s.fontFamily] || D.FONT_STACKS.system);
+    // 缩小为小图标：图标显示尺寸随「图标大小」变化（窗口 56px 时图标约 30px）
+    var iconSize = Math.min(128, Math.max(32, Number(s.iconSize) || 56));
+    rootStyle.setProperty('--reader-icon-size', Math.max(18, Math.round(iconSize * 0.56)) + 'px');
+    var iconImg = els.stealthIcon ? els.stealthIcon.querySelector('img') : null;
+    if (iconImg) {
+      var wantSrc = (typeof s.customIcon === 'string' && s.customIcon.indexOf('data:image/') === 0) ? s.customIcon : 'assets/logo.png';
+      if (iconImg.getAttribute('src') !== wantSrc) iconImg.setAttribute('src', wantSrc);
+    }
     els.chapterTag.style.display = s.showChapter ? '' : 'none';
     els.percent.style.display = s.showPercent ? '' : 'none';
     document.body.classList.toggle('movable', !!s.windowMove && state.active && !state.stealth);

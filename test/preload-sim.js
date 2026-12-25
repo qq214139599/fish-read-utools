@@ -199,7 +199,7 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms || 30));
   assert.strictEqual(win.visible, true, 'toggleShow 再次显示窗口');
 
   // 8) 快速隐藏：缩小（无动画）/ 恢复；光标轮询在 reader-preload 中
-  mainSvc.settings.save({ quickHide: 'icon', hideDelay: 0, windowMove: true });
+  mainSvc.settings.save({ quickHide: 'icon', hideDelay: 0, windowMove: true, iconSize: 80 });
   // 主界面保存设置后会把新设置发给阅读器窗口
   win.webContents.send('reader:command', { cmd: 'settings', settings: mainSvc.settings.get() });
   assert.ok(readerEvents.cmds.includes('settings'), '阅读器收到 settings 指令');
@@ -209,10 +209,11 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms || 30));
   const beforeShrink = win.getBounds();
   readerSvc.reader.stealth('shrink', { to: 'icon' });
   await tick(20);
-  assert.deepStrictEqual(win.getBounds(), { x: beforeShrink.x + beforeShrink.width - 56, y: beforeShrink.y + beforeShrink.height - 56, width: 56, height: 56 }, '缩小为 56x56 锚定右下角');
+  assert.deepStrictEqual(win.getBounds(), { x: beforeShrink.x + beforeShrink.width - 80, y: beforeShrink.y + beforeShrink.height - 80, width: 80, height: 80 }, '缩小为 iconSize(80x80) 锚定右下角');
   assert.strictEqual(win.lastAnimate, false, '缩小无动画');
   assert.strictEqual(win.resizable, false, '缩小态不可缩放');
   const shrunkBounds = win.getBounds();
+  assert.strictEqual(shrunkBounds.width, 80, '小图标窗口尺寸跟随 iconSize 设置');
   const exitBefore = readerEvents.cmds.filter((c) => c === 'exit-stealth').length;
   utoolsMock.cursor = { x: shrunkBounds.x + 10, y: shrunkBounds.y + 10 }; // 鼠标移回小图标
   await tick(330);

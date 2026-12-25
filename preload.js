@@ -183,6 +183,28 @@ const services = {
     }
   },
 
+  icon: {
+    /** 选择一张本地图片作为「缩小为小图标」的自定义图标，返回 dataURL（压缩由页面 canvas 完成） */
+    pick() {
+      const paths = utools.showOpenDialog({
+        title: '选择图标图片',
+        properties: ['openFile'],
+        filters: [{ name: '图片', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'ico'] }]
+      });
+      if (!paths || !paths.length) return { ok: false, canceled: true };
+      try {
+        const p = paths[0];
+        const ext = path.extname(p).toLowerCase();
+        const mime = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon' }[ext] || 'image/png';
+        const buf = fs.readFileSync(p);
+        if (buf.length > 8 * 1024 * 1024) return { ok: false, error: '图片过大（超过 8MB）' };
+        return { ok: true, dataUrl: 'data:' + mime + ';base64,' + buf.toString('base64') };
+      } catch (e) {
+        return { ok: false, error: (e && e.message) || '读取图片失败' };
+      }
+    }
+  },
+
   colorPicker: {
     /** 屏幕截屏取色兜底（页面优先用 EyeDropper API；不可用时退回 uTools 框选截屏，取选区中心颜色） */
     capture() {

@@ -213,8 +213,10 @@
     try {
       var b = win.getBounds();
       state.fullBounds = b;
-      var w = to === 'percent' ? 80 : 56;
-      var h = to === 'percent' ? 32 : 56;
+      var s = settings();
+      var iconPx = Math.min(128, Math.max(32, Math.round((Number(s.iconSize) || 56) / 4) * 4));
+      var w = to === 'percent' ? 80 : iconPx;
+      var h = to === 'percent' ? 32 : iconPx;
       win.setResizable(false);
       // 立即缩小，不做动画
       win.setBounds({

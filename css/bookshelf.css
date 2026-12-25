@@ -813,6 +813,19 @@ select.inp {
 .switch input:checked + .slider { background: #3d8de0; }
 .switch input:checked + .slider::before { transform: translateX(18px); }
 
+.icon-set { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.icon-preview {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 1px solid #dfe5ee;
+  border-radius: 6px;
+  background: #fff;
+  object-fit: contain;
+  padding: 3px;
+}
+.btn-sm { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 5px; }
+
 .combo-wrap { position: relative; flex: 1; min-width: 0; }
 .combo-input {
   width: 100%;

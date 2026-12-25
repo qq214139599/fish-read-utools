@@ -270,6 +270,16 @@ test('段间距 paragraphSpacing 与退出阅读快捷键 exitKeys 规范化', (
   assert.deepStrictEqual(D.normalizeSettings({ exitKeys: ['x'] }).exitKeys, ['x']);
   assert.deepStrictEqual(D.normalizeSettings({ exitKeys: [] }).exitKeys, []);
 });
+test('小图标 iconSize / customIcon 规范化', () => {
+  const s0 = D.normalizeSettings({});
+  assert.strictEqual(s0.iconSize, 56, '默认图标尺寸 56px');
+  assert.strictEqual(s0.customIcon, '');
+  assert.strictEqual(D.normalizeSettings({ iconSize: 10 }).iconSize, 32, '最小 32');
+  assert.strictEqual(D.normalizeSettings({ iconSize: 999 }).iconSize, 128, '最大 128');
+  assert.strictEqual(D.normalizeSettings({ iconSize: 81 }).iconSize, 80, '按 4px 取整');
+  assert.strictEqual(D.normalizeSettings({ customIcon: 'http://evil/x.png' }).customIcon, '', '非 dataURL 自定义图标被丢弃');
+  assert.strictEqual(D.normalizeSettings({ customIcon: 'data:image/png;base64,AAAA' }).customIcon, 'data:image/png;base64,AAAA');
+});
 test('书架视图偏好 shelfView 规范化', () => {
   assert.strictEqual(D.normalizeSettings({}).shelfView, 'grid');
   assert.strictEqual(D.normalizeSettings({ shelfView: 'list' }).shelfView, 'list');

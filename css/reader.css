@@ -160,8 +160,9 @@ body.stealth-invisible #readerView .rs { display: none; }
   justify-content: center;
 }
 #readerView .stealth-icon img {
-  width: 30px;
-  height: 30px;
+  width: var(--reader-icon-size, 30px);
+  height: var(--reader-icon-size, 30px);
+  object-fit: contain;
   opacity: .85;
   pointer-events: none;
 }

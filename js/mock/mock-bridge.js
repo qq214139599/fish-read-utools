@@ -290,8 +290,10 @@
     var vh = window.innerHeight;
     var style = el.style;
     if (mockWin.shrunk) {
-      var w = mockWin.shrunk === 'percent' ? 80 : 56;
-      var h = mockWin.shrunk === 'percent' ? 32 : 56;
+      var cur = D.normalizeSettings(getSettingsStored());
+      var iconPx = Math.min(128, Math.max(32, Math.round((Number(cur.iconSize) || 56) / 4) * 4));
+      var w = mockWin.shrunk === 'percent' ? 80 : iconPx;
+      var h = mockWin.shrunk === 'percent' ? 32 : iconPx;
       style.left = (vw - w - 22) + 'px';
       style.top = (vh - h - 22) + 'px';
       style.width = w + 'px';
@@ -645,6 +647,22 @@
           initCardFromSettings(merged);
         }
         return merged;
+      }
+    },
+
+    icon: {
+      /** 预览模式：用文件选择框选图片并读成 dataURL（压缩交给页面 canvas） */
+      pick: function () {
+        return pickFiles('image/png,image/jpeg,image/gif,image/webp', false).then(function (files) {
+          if (!files.length) return { ok: false, canceled: true };
+          var file = files[0];
+          return new Promise(function (resolve) {
+            var fr = new FileReader();
+            fr.onload = function () { resolve({ ok: true, dataUrl: String(fr.result || '') }); };
+            fr.onerror = function () { resolve({ ok: false, error: '读取图片失败' }); };
+            fr.readAsDataURL(file);
+          });
+        });
       }
     },
 

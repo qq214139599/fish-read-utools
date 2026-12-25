@@ -261,10 +261,21 @@ function startServer() {
   await page.waitForTimeout(250);
   if (await page.$('.modal-help')) issues.push('ESC 未关闭使用说明弹窗');
 
-  // 快速隐藏：缩成小图标 + 双击图标恢复；同时开启窗口移动
+  // 快速隐藏：缩成小图标 + 双击图标恢复；同时开启窗口移动；图标大小 80 + 自定义上传图标
   await openSettingsTab('function');
   await page.selectOption('[data-field="quickHide"]', 'icon-dblclick');
   await page.$eval('[data-field="windowMove"]', (el) => { el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.fill('[data-field="iconSize"]', '80');
+  const iconChooserPromise = page.waitForEvent('filechooser');
+  await page.click('[data-action="icon-upload"]');
+  const iconChooser = await iconChooserPromise;
+  await iconChooser.setFiles(path.join(ROOT, 'assets/logo-128.png'));
+  await page.waitForTimeout(600);
+  const iconPreviewSrc = await page.$eval('#iconPreview', (el) => el.getAttribute('src') || '');
+  const iconHiddenVal = await page.$eval('input[data-field="customIcon"]', (el) => el.value || '');
+  console.log('自定义图标上传:', iconPreviewSrc.slice(0, 32) + '...', 'len=' + iconHiddenVal.length);
+  if (iconPreviewSrc.indexOf('data:image/') !== 0) issues.push('上传自定义图标后预览未更新为 dataURL');
+  if (iconHiddenVal.indexOf('data:image/') !== 0) issues.push('customIcon 表单值未写入 dataURL');
   await page.click('[data-action="settings-save"]');
   await page.waitForTimeout(600);
   await page.click('.book-card:has(.book-title:text("摸鱼修仙传"))');
@@ -287,11 +298,18 @@ function startServer() {
   await leaveReader();
   await page.waitForTimeout(900);
   let b2 = await readerBox();
-  if (Math.round(b2.w) !== 56 || Math.round(b2.h) !== 56) issues.push('icon-dblclick 未缩小: ' + b2.w + 'x' + b2.h);
+  const iconInfo = await page.evaluate(() => {
+    const img = document.querySelector('#stealthIcon img');
+    return { src: img ? (img.getAttribute('src') || '').slice(0, 22) : null, w: img ? getComputedStyle(img).width : null, h: img ? getComputedStyle(img).height : null };
+  });
+  console.log('缩小图标(80px 窗口):', Math.round(b2.w) + 'x' + Math.round(b2.h), JSON.stringify(iconInfo));
+  if (Math.round(b2.w) !== 80 || Math.round(b2.h) !== 80) issues.push('icon-dblclick 未按 iconSize(80) 缩小: ' + b2.w + 'x' + b2.h);
+  if (!iconInfo.src || iconInfo.src.indexOf('data:image/') !== 0) issues.push('缩小图标未使用自定义上传的图标: ' + iconInfo.src);
+  if (iconInfo.w !== '45px' || iconInfo.h !== '45px') issues.push('图标显示尺寸未随 iconSize 缩放: ' + iconInfo.w + 'x' + iconInfo.h);
   await enterReader();
   await page.waitForTimeout(350);
   b2 = await readerBox();
-  if (Math.round(b2.w) !== 56) issues.push('icon-dblclick 模式下 mouseenter 不应恢复');
+  if (Math.round(b2.w) !== 80) issues.push('icon-dblclick 模式下 mouseenter 不应恢复');
   await page.mouse.dblclick(b2.x + b2.w / 2, b2.y + b2.h / 2);
   await page.waitForTimeout(800);
   b2 = await readerBox();
